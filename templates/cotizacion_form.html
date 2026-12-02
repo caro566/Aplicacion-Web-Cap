@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Editar' if cot_id else 'Nueva' }} cotización{% endblock %}
+{% block h1 %}{{ 'Editar cotización' if cot_id else 'Nueva cotización' }}{% endblock %}
+{% block sub %}No. {{ numero or '(se asigna al guardar)' }}{% endblock %}
+{% block content %}
+<form method="post" id="cotForm">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <div class="card">
+    <h2>Datos generales</h2>
+    <div class="form-grid">
+      <div class="span2"><label>Cliente *</label><input name="cliente" value="{{ c.get('cliente','') }}" required></div>
+      <div><label>Fecha</label><input type="date" name="fecha" value="{{ c.get('fecha') or hoy }}"></div>
+      <div><label>Estatus</label>
+        <select name="estatus">{% for s in ESTATUS_COT %}<option value="{{ s }}" {{ 'selected' if c.get('estatus') == s }}>{{ s|capitalize }}</option>{% endfor %}</select></div>
+      <div class="span2"><label>Obra</label><input name="obra" value="{{ c.get('obra','') or '' }}"></div>
+      <div><label>Clave de obra</label><input name="clave_obra" value="{{ c.get('clave_obra','') or '' }}" placeholder="Ej. 016/25"></div>
+      <div><label>Contacto</label><input name="contacto" value="{{ c.get('contacto','') or '' }}"></div>
+      <div><label>Teléfono</label><input name="telefono" value="{{ c.get('telefono','') or '' }}"></div>
+      <div><label>Correo</label><input type="email" name="correo" value="{{ c.get('correo','') or '' }}"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Conceptos y cilindros</h2>
+    <div class="table-wrap">
+      <table class="items"><thead><tr>
+        <th style="min-width:220px">Concepto / elemento</th><th>Resistencia f'c</th><th>Edad (días)</th>
+        <th class="num">Cilindros</th><th class="num">Precio unit.</th><th class="num">Importe</th><th></th>
+      </tr></thead>
+      <tbody id="rows">
+        {% for it in items %}
+        <tr>
+          <td><input name="concepto" value="{{ it.get('concepto','') }}" placeholder="Ej. Zapatas y dados"></td>
+          <td><input name="resistencia" value="{{ it.get('resistencia','') or '' }}" placeholder="250 kg/cm²"></td>
+          <td><input name="edad_dias" type="number" min="1" value="{{ it.get('edad_dias') if it.get('edad_dias') is not none else '' }}" placeholder="28"></td>
+          <td><input name="cilindros" type="number" min="1" value="{{ it.get('cilindros',1) }}" class="num"></td>
+          <td><input name="precio_unitario" type="number" min="0" step="0.01" value="{{ it.get('precio_unitario','') }}" class="num"></td>
+          <td class="num imp">$0.00</td>
+          <td><button type="button" class="btn sec sm" onclick="quitar(this)" title="Quitar">✕</button></td>
+        </tr>
+        {% endfor %}
+      </tbody></table>
+    </div>
+    <p><button type="button" class="btn sec sm" onclick="agregar()">+ Agregar concepto</button></p>
+    <div class="totals">
+      <div><span>Subtotal</span><span id="sub">$0.00</span></div>
+      <div><span>IVA 16%</span><span id="iva">$0.00</span></div>
+      <div class="t"><span>Total</span><span id="tot">$0.00</span></div>
+      <div style="color:var(--muted);font-size:13px"><span>Total de cilindros</span><span id="cil">0</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Notas</h2>
+    <textarea name="notas" placeholder="Condiciones, observaciones...">{{ c.get('notas','') or '' }}</textarea>
+  </div>
+
+  <div class="actions">
+    <button class="btn" type="submit">Guardar cotización</button>
+    <a class="btn sec" href="{{ url_for('cotizaciones') }}">Cancelar</a>
+  </div>
+</form>
+<script>
+const fmt = n => '$' + n.toLocaleString('es-MX', {minimumFractionDigits:2, maximumFractionDigits:2});
+function recalcular(){
+  let sub = 0, cil = 0;
+  document.querySelectorAll('#rows tr').forEach(tr => {
+    const c = parseInt(tr.querySelector('[name=cilindros]').value) || 0;
+    const p = parseFloat(tr.querySelector('[name=precio_unitario]').value) || 0;
+    tr.querySelector('.imp').textContent = fmt(c * p);
+    sub += c * p; cil += c;
+  });
+  document.getElementById('sub').textContent = fmt(sub);
+  document.getElementById('iva').textContent = fmt(sub * 0.16);
+  document.getElementById('tot').textContent = fmt(sub * 1.16);
+  document.getElementById('cil').textContent = cil;
+}
+function agregar(){
+  const tr = document.querySelector('#rows tr').cloneNode(true);
+  tr.querySelectorAll('input').forEach(i => i.value = '');
+  tr.querySelector('[name=cilindros]').value = 1;
+  document.getElementById('rows').appendChild(tr); recalcular();
+}
+function quitar(btn){
+  const rows = document.querySelectorAll('#rows tr');
+  if (rows.length > 1) { btn.closest('tr').remove(); recalcular(); }
+}
+document.getElementById('cotForm').addEventListener('input', recalcular);
+recalcular();
+</script>
+{% endblock %}
