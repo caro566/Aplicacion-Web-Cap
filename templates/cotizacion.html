@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Cotizaciones{% endblock %}
+{% block h1 %}Cotizaciones{% endblock %}
+{% block sub %}{{ filas|length }} registro(s){% endblock %}
+{% block actions %}{% if can('cot_edit') %}<a class="btn" href="{{ url_for('cotizacion_nueva') }}">+ Nueva cotización</a>{% endif %}{% endblock %}
+{% block content %}
+<form class="filters" method="get">
+  <div><label>Buscar</label><input name="q" value="{{ buscar }}" placeholder="No., cliente, obra o clave"></div>
+  <div><label>Estatus</label>
+    <select name="estatus"><option value="">Todos</option>
+      {% for s in ESTATUS_COT %}<option value="{{ s }}" {{ 'selected' if s == estatus }}>{{ s|capitalize }}</option>{% endfor %}
+    </select></div>
+  <button class="btn sec" type="submit">Filtrar</button>
+</form>
+<div class="card table-wrap">
+  {% if filas %}
+  <table><thead><tr><th>No. cotización</th><th>Fecha</th><th>Cliente</th><th>Obra</th><th class="num">Cilindros</th><th>Estatus</th><th class="num">Total</th><th></th></tr></thead><tbody>
+    {% for c in filas %}<tr>
+      <td><a href="{{ url_for('cotizacion_detalle', cot_id=c.id) }}"><b>{{ c.numero }}</b></a></td>
+      <td>{{ c.fecha }}</td><td>{{ c.cliente }}</td><td>{{ c.obra or '—' }}</td>
+      <td class="num">{{ c.cilindros }}</td>
+      <td><span class="badge {{ c.estatus }}">{{ c.estatus }}</span></td>
+      <td class="num">{{ c.total|money }}</td>
+      <td>{% if can('cot_edit') %}<a class="btn sec sm" href="{{ url_for('cotizacion_editar', cot_id=c.id) }}">Editar</a>{% endif %}</td>
+    </tr>{% endfor %}
+  </tbody></table>
+  {% else %}<div class="empty">No hay cotizaciones con esos filtros.</div>{% endif %}
+</div>
+{% endblock %}
