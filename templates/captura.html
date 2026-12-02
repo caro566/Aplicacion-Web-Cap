@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Captura de datos{% endblock %}
+{% block h1 %}Captura de datos{% endblock %}
+{% block sub %}{% if can('cap_validar') %}Revisión del supervisor{% else %}Registros de especímenes{% endif %}{% endblock %}
+{% block actions %}{% if can('cap_crear') %}<a class="btn" href="{{ url_for('especimen_nuevo') }}">+ Capturar espécimen</a>{% endif %}{% endblock %}
+{% block content %}
+<form class="filters" method="get">
+  <div><label>Validación</label>
+    <select name="validacion" onchange="this.form.submit()"><option value="">Todas</option>
+      {% for k, v in VALIDACION.items() %}<option value="{{ k }}" {{ 'selected' if k == val }}>{{ v }}</option>{% endfor %}
+    </select></div>
+</form>
+<div class="card table-wrap">
+{% if filas %}
+<table><thead><tr><th>Clave</th><th>Cotización</th><th>Colado</th><th>Elemento</th><th class="num">Peso</th><th class="num">Ø prom</th><th class="num">Alt. prom</th><th>Validación</th><th>Capturó</th><th></th></tr></thead><tbody>
+{% for e in filas %}
+<tr>
+  <td><b>{{ e.clave }}</b></td>
+  <td><a href="{{ url_for('cotizacion_detalle', cot_id=e.cotizacion_id) if can('cot_ver') else '#' }}">{{ e.numero }}</a></td>
+  <td>{{ e.fecha_colado }}</td><td>{{ e.elemento }}</td>
+  <td class="num">{{ e.peso_kg if e.peso_kg is not none else '—' }}</td>
+  <td class="num">{{ '%.2f'|format(e.prom_diam) if e.prom_diam is not none else '—' }}</td>
+  <td class="num">{{ '%.2f'|format(e.prom_alt) if e.prom_alt is not none else '—' }}</td>
+  <td><span class="badge {{ e.validacion }}">{{ VALIDACION[e.validacion] }}</span></td>
+  <td>{{ e.capturista or '—' }}</td>
+  <td style="white-space:nowrap">
+    {% if e.capturado_por == user.id and e.validacion != 'validado' and can('cap_crear') or can('cap_corregir') or can('esp_edit') %}
+      <a class="btn sec sm" href="{{ url_for('especimen_editar', esp_id=e.id) }}">{{ 'Corregir' if e.validacion == 'corregir' else 'Editar' }}</a>{% endif %}
+  </td>
+</tr>
+{% if e.comentario_supervisor or can('cap_validar') %}
+<tr><td colspan="10" style="background:#fafbfd">
+  {% if e.comentario_supervisor %}<div style="margin-bottom:6px"><b>Comentario del supervisor:</b> {{ e.comentario_supervisor }}</div>{% endif %}
+  {% if can('cap_validar') %}
+  <form method="post" action="{{ url_for('especimen_revisar', esp_id=e.id) }}" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="volver" value="{{ request.full_path.rstrip('?') }}">
+    <input name="comentario" placeholder="Comentario (obligatorio para devolver a corrección)" style="flex:1;min-width:220px">
+    <button class="btn ok sm" name="accion" value="validar">Validar</button>
+    <button class="btn warn sm" name="accion" value="observar">Devolver a corrección</button>
+  </form>
+  {% endif %}
+</td></tr>
+{% endif %}
+{% endfor %}
+</tbody></table>
+{% else %}<div class="empty">Sin registros.</div>{% endif %}
+</div>
+{% endblock %}
