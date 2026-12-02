@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Especímenes{% endblock %}
+{% block h1 %}Especímenes{% endblock %}
+{% block sub %}Estado y seguimiento de cilindros{% endblock %}
+{% block content %}
+<form class="filters" method="get">
+  <div><label>Buscar</label><input name="q" value="{{ buscar }}" placeholder="Clave, informe, elemento o cotización"></div>
+  <div><label>Seguimiento</label>
+    <select name="seguimiento"><option value="">Todos</option>
+      {% for k, v in SEGUIMIENTO.items() %}<option value="{{ k }}" {{ 'selected' if k == seg }}>{{ v }}</option>{% endfor %}
+    </select></div>
+  <button class="btn sec" type="submit">Filtrar</button>
+</form>
+<div class="card table-wrap">
+{% if filas %}
+<table><thead><tr><th>Clave</th><th>Cotización</th><th>Elemento muestreado</th><th>Colado</th><th>Ensaye</th><th class="num">Edad</th><th>Tipo</th><th>Validación</th><th>Seguimiento</th><th></th></tr></thead><tbody>
+{% for e in filas %}<tr>
+  <td><b>{{ e.clave }}</b></td><td>{{ e.numero }}</td><td>{{ e.elemento }}</td>
+  <td>{{ e.fecha_colado }}</td><td>{{ e.fecha_ensaye or '—' }}</td>
+  <td class="num">{{ e.edad_dias if e.edad_dias is not none else '—' }}</td><td>{{ e.tipo_concreto or '—' }}</td>
+  <td><span class="badge {{ e.validacion }}">{{ VALIDACION[e.validacion] }}</span></td>
+  <td><span class="badge {{ e.seguimiento }}">{{ SEGUIMIENTO[e.seguimiento] }}</span>{% if e.seguimiento_nota %}<div class="hint">{{ e.seguimiento_nota }}</div>{% endif %}</td>
+  <td>{% if can('esp_edit') %}<a class="btn sec sm" href="{{ url_for('especimen_editar', esp_id=e.id, volver=url_for('especimenes')) }}">Editar</a>{% endif %}</td>
+</tr>{% endfor %}
+</tbody></table>
+{% else %}<div class="empty">No hay especímenes con esos filtros.</div>{% endif %}
+</div>
+{% endblock %}
