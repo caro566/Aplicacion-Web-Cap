@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Capturar' if nuevo else 'Editar' }} espécimen{% endblock %}
+{% block h1 %}{{ 'Capturar espécimen' if nuevo else 'Editar espécimen ' ~ (esp.clave or '') }}{% endblock %}
+{% block sub %}Los promedios y la edad se calculan automáticamente{% endblock %}
+{% block content %}
+{% if not nuevo and esp.validacion == 'corregir' and esp.comentario_supervisor %}
+<div class="note"><b>Observación del supervisor:</b> {{ esp.comentario_supervisor }}</div>
+{% endif %}
+<form method="post">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <input type="hidden" name="volver" value="{{ request.args.get('volver', '') }}">
+  <div class="card">
+    <h2>Identificación</h2>
+    <div class="form-grid">
+      <div class="span2"><label>Cotización *</label>
+        <select name="cotizacion_id" required>
+          <option value="">Selecciona…</option>
+          {% for c in cots %}<option value="{{ c.id }}" {{ 'selected' if e.get('cotizacion_id')|string == c.id|string }}>{{ c.numero }} · {{ c.cliente }}{{ ' · ' ~ c.obra if c.obra }}</option>{% endfor %}
+        </select></div>
+      <div><label>Informe No. *</label><input name="informe_no" value="{{ e.get('informe_no','') or '' }}" placeholder="016/25-3" required></div>
+      <div><label>Ensaye No. *</label><input name="ensaye_no" type="number" min="1" value="{{ e.get('ensaye_no','') or '' }}" required>
+        <div class="hint">La clave queda como Informe-Ensaye (ej. 016/25-3-1).</div></div>
+      <div><label>Fecha de colado *</label><input type="date" name="fecha_colado" value="{{ e.get('fecha_colado','') or '' }}" required></div>
+      <div><label>Fecha de ensaye</label><input type="date" name="fecha_ensaye" value="{{ e.get('fecha_ensaye','') or '' }}"></div>
+      <div class="span2"><label>Elemento muestreado *</label><input name="elemento" value="{{ e.get('elemento','') or '' }}" placeholder="Zapatas y dados, retenidas A y B" required></div>
+      <div><label>Tipo de concreto</label><input name="tipo_concreto" value="{{ e.get('tipo_concreto','') or '' }}" placeholder="N-28 DÍAS"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Medidas</h2>
+    <div class="form-grid">
+      <div><label>Revenimiento (cm)</label><input name="revenimiento_cm" type="number" step="0.1" value="{{ e.get('revenimiento_cm','') if e.get('revenimiento_cm') is not none else '' }}"></div>
+      <div><label>Peso (kg)</label><input name="peso_kg" type="number" step="0.001" value="{{ e.get('peso_kg','') if e.get('peso_kg') is not none else '' }}"></div>
+      <div><label>Diámetro 1 (cm)</label><input name="diam1" type="number" step="0.01" value="{{ e.get('diam1','') if e.get('diam1') is not none else '' }}"></div>
+      <div><label>Diámetro 2 (cm)</label><input name="diam2" type="number" step="0.01" value="{{ e.get('diam2','') if e.get('diam2') is not none else '' }}"></div>
+      <div><label>Altura 1 (cm)</label><input name="alt1" type="number" step="0.01" value="{{ e.get('alt1','') if e.get('alt1') is not none else '' }}"></div>
+      <div><label>Altura 2 (cm)</label><input name="alt2" type="number" step="0.01" value="{{ e.get('alt2','') if e.get('alt2') is not none else '' }}"></div>
+      <div class="full calc" id="calc">Promedios: —</div>
+    </div>
+  </div>
+
+  {% if can('esp_edit') and not nuevo %}
+  <div class="card">
+    <h2>Seguimiento</h2>
+    <div class="form-grid">
+      <div><label>Estado</label>
+        <select name="seguimiento">{% for k, v in SEGUIMIENTO.items() %}<option value="{{ k }}" {{ 'selected' if e.get('seguimiento') == k }}>{{ v }}</option>{% endfor %}</select></div>
+      <div class="span2"><label>Nota de seguimiento</label><input name="seguimiento_nota" value="{{ e.get('seguimiento_nota','') or '' }}"></div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="actions">
+    <button class="btn" type="submit">Guardar</button>
+    <a class="btn sec" href="{{ url_for('captura' if can('cap_ver') else 'especimenes') }}">Cancelar</a>
+  </div>
+</form>
+<script>
+const g = n => parseFloat(document.querySelector('[name='+n+']').value);
+function calc(){
+  const d=(g('diam1')+g('diam2'))/2, a=(g('alt1')+g('alt2'))/2;
+  const c1=new Date(document.querySelector('[name=fecha_colado]').value), c2=new Date(document.querySelector('[name=fecha_ensaye]').value);
+  const edad = (c1 && c2 && !isNaN(c1) && !isNaN(c2)) ? Math.round((c2-c1)/86400000) : null;
+  document.getElementById('calc').textContent =
+    'Prom. diámetro: ' + (isNaN(d)?'—':d.toFixed(2)+' cm') + '  ·  Prom. altura: ' + (isNaN(a)?'—':a.toFixed(2)+' cm') +
+    '  ·  Edad: ' + (edad===null?'—':edad+' días');
+}
+document.querySelector('form').addEventListener('input', calc); calc();
+</script>
+{% endblock %}
