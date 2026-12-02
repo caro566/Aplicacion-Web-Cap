@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ c.numero }}{% endblock %}
+{% block h1 %}Cotización {{ c.numero }}{% endblock %}
+{% block sub %}<span class="badge {{ c.estatus }}">{{ c.estatus }}</span> · {{ c.fecha }}{% endblock %}
+{% block actions %}
+  {% if can('cot_edit') %}<a class="btn" href="{{ url_for('cotizacion_editar', cot_id=c.id) }}">Editar</a>{% endif %}
+  <a class="btn sec" href="{{ url_for('cotizaciones') }}">Volver</a>
+{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Datos generales</h2>
+  <div class="form-grid">
+    <div><label>Cliente</label>{{ c.cliente }}</div>
+    <div><label>Obra</label>{{ c.obra or '—' }}</div>
+    <div><label>Clave de obra</label>{{ c.clave_obra or '—' }}</div>
+    <div><label>Contacto</label>{{ c.contacto or '—' }}</div>
+    <div><label>Teléfono</label>{{ c.telefono or '—' }}</div>
+    <div><label>Correo</label>{{ c.correo or '—' }}</div>
+    <div><label>Creada por</label>{{ c.creador or '—' }}</div>
+    <div><label>Última edición</label>{{ c.editor or '—' }} · {{ c.actualizado_en }}</div>
+  </div>
+  {% if c.notas %}<p style="margin-bottom:0"><label>Notas</label>{{ c.notas }}</p>{% endif %}
+</div>
+
+<div class="card">
+  <h2>Conceptos y cilindros ({{ total_cil }})</h2>
+  <div class="table-wrap"><table><thead><tr><th>Concepto</th><th>f'c</th><th>Edad</th><th class="num">Cilindros</th><th class="num">P. unit.</th><th class="num">Importe</th></tr></thead><tbody>
+    {% for i in items %}<tr><td>{{ i.concepto }}</td><td>{{ i.resistencia or '—' }}</td><td>{{ i.edad_dias or '—' }}{{ ' días' if i.edad_dias }}</td>
+      <td class="num">{{ i.cilindros }}</td><td class="num">{{ i.precio_unitario|money }}</td><td class="num">{{ (i.cilindros * i.precio_unitario)|money }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  <div class="totals">
+    <div><span>Subtotal</span><span>{{ c.subtotal|money }}</span></div>
+    <div><span>IVA 16%</span><span>{{ c.iva|money }}</span></div>
+    <div class="t"><span>Total</span><span>{{ c.total|money }}</span></div>
+  </div>
+</div>
+
+{% if esp or can('esp_ver') or can('cap_ver') %}
+<div class="card">
+  <h2>Especímenes capturados ({{ esp|length }})</h2>
+  {% if esp %}
+  <div class="table-wrap"><table><thead><tr><th>Clave</th><th>Elemento</th><th>Fecha de ensaye</th><th>Validación</th><th>Seguimiento</th></tr></thead><tbody>
+    {% for e in esp %}<tr><td>{{ e.clave }}</td><td>{{ e.elemento }}</td><td>{{ e.fecha_ensaye or '—' }}</td>
+      <td><span class="badge {{ e.validacion }}">{{ VALIDACION[e.validacion] }}</span></td>
+      <td><span class="badge {{ e.seguimiento }}">{{ SEGUIMIENTO[e.seguimiento] }}</span></td></tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}<div class="empty">Aún no hay especímenes capturados para esta cotización.</div>{% endif %}
+</div>
+{% endif %}
+
+{% if movs %}
+<div class="card">
+  <h2>Material asignado</h2>
+  <div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Material</th><th class="num">Cantidad</th><th>Nota</th></tr></thead><tbody>
+    {% for m in movs %}<tr><td>{{ m.fecha }}</td><td>{{ m.nombre }}</td><td class="num">{{ '%g'|format(m.cantidad) }} {{ m.unidad }}</td><td>{{ m.nota or '' }}</td></tr>{% endfor %}
+  </tbody></table></div>
+</div>
+{% endif %}
+{% endblock %}
