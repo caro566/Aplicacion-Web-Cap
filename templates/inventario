@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Inventario{% endblock %}
+{% block h1 %}Inventario{% endblock %}
+{% block sub %}Existencias, uso y asignación de material{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Existencias</h2>
+  <div class="table-wrap"><table><thead><tr><th>Material</th><th class="num">Existencia</th><th class="num">Mínimo</th><th>Estado</th></tr></thead><tbody>
+    {% for m in mats %}<tr><td>{{ m.nombre }}</td>
+      <td class="num">{{ '%g'|format(m.existencia) }} {{ m.unidad }}</td><td class="num">{{ '%g'|format(m.minimo) }}</td>
+      <td>{% if m.minimo > 0 and m.existencia <= m.minimo %}<span class="badge corregir">Bajo</span>{% else %}<span class="badge validado">OK</span>{% endif %}</td></tr>{% endfor %}
+  </tbody></table></div>
+</div>
+
+{% if can('inv_edit') %}
+<div class="grid g2">
+  <div class="card">
+    <h2>Registrar movimiento</h2>
+    <form method="post" action="{{ url_for('inventario_movimiento') }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <div class="form-grid">
+        <div><label>Material</label><select name="material_id" required>{% for m in mats %}<option value="{{ m.id }}">{{ m.nombre }} ({{ m.unidad }})</option>{% endfor %}</select></div>
+        <div><label>Tipo</label><select name="tipo" id="tipo" onchange="document.getElementById('cotbox').style.display=this.value==='asignacion'?'block':'none'">
+          <option value="entrada">Entrada (compra / recepción)</option><option value="uso">Uso general</option><option value="asignacion">Asignación a cotización</option></select></div>
+        <div><label>Cantidad</label><input name="cantidad" type="number" step="0.01" min="0.01" required></div>
+        <div id="cotbox" style="display:none"><label>Cotización destino</label>
+          <select name="cotizacion_id"><option value="">Selecciona…</option>{% for c in cots %}<option value="{{ c.id }}">{{ c.numero }} · {{ c.cliente }}</option>{% endfor %}</select></div>
+        <div class="full"><label>Nota</label><input name="nota"></div>
+      </div>
+      <p><button class="btn" type="submit">Registrar</button></p>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Agregar material</h2>
+    <form method="post" action="{{ url_for('material_nuevo') }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <div class="form-grid">
+        <div><label>Nombre</label><input name="nombre" required></div>
+        <div><label>Unidad</label><input name="unidad" placeholder="kg, m³, L, pza" required></div>
+        <div><label>Mínimo (alerta)</label><input name="minimo" type="number" step="0.01" min="0" value="0"></div>
+      </div>
+      <p><button class="btn dark" type="submit">Agregar</button></p>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>Últimos movimientos</h2>
+  {% if movs %}
+  <div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Material</th><th>Tipo</th><th class="num">Cantidad</th><th>Cotización</th><th>Usuario</th><th>Nota</th></tr></thead><tbody>
+    {% for m in movs %}<tr><td>{{ m.fecha }}</td><td>{{ m.nombre }}</td>
+      <td><span class="badge {{ 'validado' if m.tipo == 'entrada' else 'enviada' }}">{{ m.tipo }}</span></td>
+      <td class="num">{{ '%g'|format(m.cantidad) }} {{ m.unidad }}</td><td>{{ m.numero or '—' }}</td><td>{{ m.usuario or '—' }}</td><td>{{ m.nota or '' }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}<div class="empty">Sin movimientos todavía.</div>{% endif %}
+</div>
+{% endblock %}
