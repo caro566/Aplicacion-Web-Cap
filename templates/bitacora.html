@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Bitácora{% endblock %}
+{% block h1 %}Bitácora de actividad{% endblock %}
+{% block sub %}Últimos 200 eventos{% endblock %}
+{% block content %}
+<div class="card table-wrap">
+  <table><thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Detalle</th></tr></thead><tbody>
+    {% for b in filas %}<tr><td>{{ b.fecha }}</td><td>{{ b.usuario or '—' }}</td><td>{{ b.accion }}</td><td>{{ b.entidad or '' }} {{ b.entidad_id or '' }} {{ b.detalle or '' }}</td></tr>{% endfor %}
+  </tbody></table>
+</div>
+{% endblock %}
