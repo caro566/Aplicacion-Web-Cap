@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Error {{ codigo }}{% endblock %}
+{% block h1 %}{% endblock %}
+{% block content %}
+<div class="errpage">
+  <div class="c">{{ codigo }}</div>
+  <p>{{ mensaje }}</p>
+  <a class="btn" href="{{ url_for('dashboard') }}">Volver al inicio</a>
+</div>
+{% endblock %}
