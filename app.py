@@ -36,40 +36,115 @@ app.config.update(
 )
 
 # ---------------------------------------------------------------- permisos
+# obra_ver: ve el panel de Obras · obra_edit: registra y edita obras
 ROLES = {
     "cotizaciones_inventario": {
         "nombre": "Cotizaciones e inventario",
-        "perms": {"cot_ver", "cot_edit", "cap_crear", "cap_ver", "inv_ver", "inv_edit", "esp_ver"},
+        "perms": {"cot_ver", "cot_edit", "cap_crear", "cap_ver", "inv_ver", "inv_edit", "esp_ver", "obra_ver"},
+        "funciones": [
+            "Genera, edita y guarda cotizaciones.",
+            "Agrega información de captura.",
+            "Lleva el inventario: uso y asignación de material.",
+            "Consulta el panel de obras.",
+        ],
     },
     "supervisor": {
         "nombre": "Supervisor",
-        "perms": {"cot_ver", "esp_ver", "cap_ver", "cap_validar", "cap_corregir", "inv_ver", "bitacora"},
+        "perms": {"cot_ver", "esp_ver", "cap_ver", "cap_validar", "cap_corregir", "inv_ver", "bitacora", "obra_ver"},
+        "funciones": [
+            "Valida los datos que capturan los demás.",
+            "Agrega comentarios o corrige durante la captura.",
+            "Consulta cotizaciones, inventario, bitácora y el panel de obras (no edita cotizaciones).",
+        ],
     },
     "captura": {
         "nombre": "Captura de datos",
-        "perms": {"cap_crear", "cap_ver"},
+        "perms": {"cap_crear", "cap_ver", "obra_ver"},
+        "funciones": [
+            "Captura datos de especímenes (solo sus propios registros).",
+            "Consulta el panel de obras.",
+        ],
     },
     "cotizaciones": {
         "nombre": "Cotizaciones",
-        "perms": {"cot_ver", "cot_edit"},
+        "perms": {"cot_ver", "cot_edit", "obra_ver"},
+        "funciones": [
+            "Crea y edita cotizaciones.",
+            "Consulta el panel de obras.",
+        ],
     },
     "consulta_especimenes": {
         "nombre": "Consulta de especímenes",
-        "perms": {"esp_ver"},
+        "perms": {"esp_ver", "obra_ver"},
+        "funciones": [
+            "Consulta cómo están los especímenes.",
+            "Consulta el panel de obras.",
+        ],
     },
     "seguimiento_especimenes": {
         "nombre": "Seguimiento de especímenes",
-        "perms": {"esp_ver", "esp_edit"},
+        "perms": {"esp_ver", "esp_edit", "obra_ver"},
+        "funciones": [
+            "Edita y da seguimiento a los especímenes.",
+            "Consulta el panel de obras.",
+        ],
+    },
+    "obras": {
+        "nombre": "Registro de obras",
+        "perms": {"obra_ver", "obra_edit"},
+        "funciones": [
+            "Da de alta y edita las obras (ficha inicial).",
+            "Captura No. de licitación, contrato, fechas de ejecución, ejes equivalentes, estatus de verificación y control de calidad, carretera, tramo y descripción.",
+        ],
     },
 }
 
+# (usuario, nombre, rol, puesto) — el puesto se muestra en "Mi perfil"
 USUARIOS_INICIALES = [
-    ("monica", "Mónica", "cotizaciones_inventario"),
-    ("amadeo", "Ing. Amadeo", "supervisor"),
-    ("pedro", "Pedro", "captura"),
-    ("eduardo", "Eduardo", "cotizaciones"),
-    ("terw", "Ing. Terw", "consulta_especimenes"),
-    ("erika", "Erika", "seguimiento_especimenes"),
+    ("monica", "Mónica", "cotizaciones_inventario", "Cotizaciones e inventario"),
+    ("amadeo", "Ing. Amadeo", "supervisor", "Ingeniero supervisor"),
+    ("pedro", "Pedro", "captura", "Capturista"),
+    ("eduardo", "Eduardo", "cotizaciones", "Ingeniero"),
+    ("tere", "Ing. Tere", "consulta_especimenes", "Ingeniero"),
+    ("erika", "Erika", "seguimiento_especimenes", "Seguimiento de especímenes"),
+    ("marisol", "Marisol", "obras", "Registro de obras"),
+]
+
+# Módulos que se listan en "Mi perfil": (clave, título, endpoint, permiso para ver, [(permiso, etiqueta)])
+MODULOS = [
+    ("obras", "Obras", "obras", "obra_ver", [("obra_edit", "Registrar y editar obras")]),
+    ("cotizaciones", "Cotizaciones", "cotizaciones", "cot_ver", [("cot_edit", "Crear y editar")]),
+    ("captura", "Captura de datos", "captura", "cap_ver",
+     [("cap_crear", "Capturar"), ("cap_validar", "Validar"), ("cap_corregir", "Corregir")]),
+    ("especimenes", "Especímenes", "especimenes", "esp_ver", [("esp_edit", "Editar y dar seguimiento")]),
+    ("inventario", "Inventario", "inventario", "inv_ver", [("inv_edit", "Registrar uso y asignación")]),
+    ("bitacora", "Bitácora", "bitacora", "bitacora", []),
+]
+
+# ---- Obras (según Manual SIAC 2025, sección 5: Ficha inicial · Información general)
+ESTADOS_MX = [
+    "Aguascalientes", "Baja California", "Baja California Sur", "Campeche", "Chiapas", "Chihuahua",
+    "Ciudad de México", "Coahuila", "Colima", "Durango", "Estado de México", "Guanajuato", "Guerrero",
+    "Hidalgo", "Jalisco", "Michoacán", "Morelos", "Nayarit", "Nuevo León", "Oaxaca", "Puebla", "Querétaro",
+    "Quintana Roo", "San Luis Potosí", "Sinaloa", "Sonora", "Tabasco", "Tamaulipas", "Tlaxcala", "Veracruz",
+    "Yucatán", "Zacatecas",
+]
+EJES = ["ΣL ≤ 10⁶", "ΣL > 10⁶"]
+STATUS_OBRA = ["Capturada", "Proceso de construcción", "Suspendida", "Terminada", "No aplica"]
+# Clase de badge (de las ya existentes en app.css) para cada estatus
+BADGE_OBRA = {
+    "Capturada": "pendiente",
+    "Proceso de construcción": "enviada",
+    "Suspendida": "corregir",
+    "Terminada": "validado",
+    "No aplica": "borrador",
+}
+# Tarjetas del panel: (título, estatus de verificación que cuenta)
+PANEL_OBRAS = [
+    ("En proceso de construcción", "Proceso de construcción"),
+    ("Suspendidas", "Suspendida"),
+    ("Capturadas", "Capturada"),
+    ("Finalizadas", "Terminada"),
 ]
 
 MATERIALES_INICIALES = [
@@ -96,7 +171,39 @@ CREATE TABLE IF NOT EXISTS usuarios (
     rol TEXT NOT NULL,
     password_hash TEXT NOT NULL,
     must_change INTEGER NOT NULL DEFAULT 1,
-    activo INTEGER NOT NULL DEFAULT 1
+    activo INTEGER NOT NULL DEFAULT 1,
+    puesto TEXT
+);
+CREATE TABLE IF NOT EXISTS obras (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    no_licitacion TEXT NOT NULL,
+    no_contrato TEXT UNIQUE NOT NULL,
+    fecha_inicio TEXT NOT NULL,
+    fecha_fin TEXT NOT NULL,
+    anio_licitacion INTEGER NOT NULL,
+    estado TEXT NOT NULL,
+    residencia TEXT,
+    ejes_base TEXT NOT NULL,
+    ejes_mezclas TEXT NOT NULL,
+    contrato_verificacion TEXT,
+    empresa_control_calidad TEXT,
+    status_verificacion TEXT NOT NULL DEFAULT 'Capturada',
+    status_control_calidad TEXT NOT NULL DEFAULT 'Capturada',
+    carretera TEXT NOT NULL,
+    tramo TEXT NOT NULL,
+    descripcion TEXT NOT NULL,
+    creado_por INTEGER REFERENCES usuarios(id),
+    actualizado_por INTEGER REFERENCES usuarios(id),
+    creado_en TEXT NOT NULL,
+    actualizado_en TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS carreteras (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nombre TEXT UNIQUE NOT NULL COLLATE NOCASE
+);
+CREATE TABLE IF NOT EXISTS tramos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nombre TEXT UNIQUE NOT NULL COLLATE NOCASE
 );
 CREATE TABLE IF NOT EXISTS cotizaciones (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -223,14 +330,25 @@ def init_db():
     db = sqlite3.connect(DB_PATH)
     db.executescript(SCHEMA)
     creds = {}
-    if db.execute("SELECT COUNT(*) FROM usuarios").fetchone()[0] == 0:
-        for usuario, nombre, rol in USUARIOS_INICIALES:
+    # Bases creadas con versiones anteriores: agrega la columna "puesto".
+    columnas = [r[1] for r in db.execute("PRAGMA table_info(usuarios)")]
+    if "puesto" not in columnas:
+        db.execute("ALTER TABLE usuarios ADD COLUMN puesto TEXT")
+    # Corrección de ortografía: "terw" -> "tere" (conserva su contraseña).
+    if not db.execute("SELECT 1 FROM usuarios WHERE usuario='tere'").fetchone():
+        db.execute("UPDATE usuarios SET usuario='tere', nombre='Ing. Tere' WHERE usuario='terw'")
+    # Crea los usuarios que falten (así Marisol se agrega también a una base ya existente).
+    for usuario, nombre, rol, puesto in USUARIOS_INICIALES:
+        existe = db.execute("SELECT id, puesto FROM usuarios WHERE usuario=?", (usuario,)).fetchone()
+        if existe is None:
             temp = secrets.token_urlsafe(9)
             creds[usuario] = temp
             db.execute(
-                "INSERT INTO usuarios (usuario, nombre, rol, password_hash, must_change) VALUES (?,?,?,?,1)",
-                (usuario, nombre, rol, generate_password_hash(temp)),
+                "INSERT INTO usuarios (usuario, nombre, rol, password_hash, must_change, puesto) VALUES (?,?,?,?,1,?)",
+                (usuario, nombre, rol, generate_password_hash(temp), puesto),
             )
+        elif not existe[1]:
+            db.execute("UPDATE usuarios SET puesto=? WHERE id=?", (puesto, existe[0]))
     if db.execute("SELECT COUNT(*) FROM materiales").fetchone()[0] == 0:
         db.executemany("INSERT INTO materiales (nombre, unidad) VALUES (?,?)", MATERIALES_INICIALES)
     db.commit()
@@ -331,8 +449,9 @@ def proteger():
 
 @app.context_processor
 def inyectar():
-    logo_png = os.path.join(BASE, "static", "img", "logo.png")
-    logo = "img/logo.png" if os.path.exists(logo_png) else "img/logo.svg"
+    # Usa el primer logo que exista: logo.png, logo.jpg, logo.jpeg y, si no hay, el provisional logo.svg
+    logo = next((f"img/{n}" for n in ("logo.png", "logo.jpg", "logo.jpeg")
+                 if os.path.exists(os.path.join(BASE, "static", "img", n))), "img/logo.svg")
     return {
         "can": can,
         "csrf_token": csrf_token,
@@ -342,6 +461,7 @@ def inyectar():
         "VALIDACION": VALIDACION,
         "SEGUIMIENTO": SEGUIMIENTO,
         "ESTATUS_COT": ESTATUS_COT,
+        "BADGE_OBRA": BADGE_OBRA,
         "empresa": "Geotecnia Control de Calidad y Construcciones S.A. de C.V.",
     }
 
@@ -437,7 +557,29 @@ def dashboard():
         datos["mis_capturas"] = q("SELECT COUNT(*) n FROM especimenes WHERE capturado_por=?", (usuario_actual()["id"],), one=True)["n"]
     if can("inv_ver"):
         datos["stock_bajo"] = q("SELECT * FROM materiales WHERE existencia <= minimo AND minimo > 0")
+    if can("obra_ver"):
+        datos["obras_panel"] = conteo_obras()
     return render_template("dashboard.html", d=datos, hoy=hoy())
+
+
+# ---------------------------------------------------------------- mi perfil
+@app.route("/perfil")
+@login_required
+def perfil():
+    u = usuario_actual()
+    rol = ROLES.get(u["rol"], {})
+    modulos = []
+    for clave, titulo, endpoint, p_ver, acciones in MODULOS:
+        hechas = [etq for p, etq in acciones if can(p)]
+        if hechas:
+            nivel, acceso = ", ".join(hechas), "edita"
+        elif can(p_ver):
+            nivel, acceso = "Solo consulta", "ver"
+        else:
+            nivel, acceso = "Sin acceso", "no"
+        modulos.append({"clave": clave, "titulo": titulo, "endpoint": endpoint, "nivel": nivel, "acceso": acceso})
+    return render_template("perfil.html", rol=rol, modulos=modulos,
+                           panel_obras=conteo_obras() if can("obra_ver") else None)
 
 
 # ---------------------------------------------------------------- cotizaciones
@@ -790,6 +932,153 @@ def material_nuevo():
         log("crear_material", "material", mid, nombre)
         flash("Material agregado.", "ok")
     return redirect(url_for("inventario"))
+
+
+# ---------------------------------------------------------------- obras
+def conteo_obras():
+    """Tarjetas del panel: cuántas obras hay por estatus de verificación."""
+    por_status = {r["status_verificacion"]: r["n"] for r in
+                  q("SELECT status_verificacion, COUNT(*) n FROM obras GROUP BY status_verificacion")}
+    return [{"titulo": t, "status": s, "n": por_status.get(s, 0)} for t, s in PANEL_OBRAS]
+
+
+def opciones_obra():
+    def distintos(col):
+        return [r[0] for r in q(f"SELECT DISTINCT {col} FROM obras WHERE {col} IS NOT NULL AND {col}<>'' ORDER BY {col}")]
+    anio = date.today().year
+    return {
+        "estados": ESTADOS_MX, "ejes": EJES, "status": STATUS_OBRA,
+        "anios": list(range(anio + 1, 1999, -1)),
+        "carreteras": [r["nombre"] for r in q("SELECT nombre FROM carreteras ORDER BY nombre")],
+        "tramos": [r["nombre"] for r in q("SELECT nombre FROM tramos ORDER BY nombre")],
+        "residencias": distintos("residencia"),
+        "contratos": distintos("contrato_verificacion"),
+        "empresas": distintos("empresa_control_calidad"),
+    }
+
+
+def leer_obra(f, obra_id=None):
+    """Lee y valida el formulario de obra. Devuelve (datos, errores)."""
+    txt = lambda k: f.get(k, "").strip()
+    carretera = txt("carretera_nuevo") if f.get("carretera") == "__nueva__" else txt("carretera")
+    tramo = txt("tramo_nuevo") if f.get("tramo") == "__nueva__" else txt("tramo")
+    d = {
+        "no_licitacion": txt("no_licitacion"), "no_contrato": txt("no_contrato"),
+        "fecha_inicio": fecha_valida(txt("fecha_inicio")), "fecha_fin": fecha_valida(txt("fecha_fin")),
+        "anio_licitacion": entero(f.get("anio_licitacion")), "estado": txt("estado"),
+        "residencia": txt("residencia"), "ejes_base": txt("ejes_base"), "ejes_mezclas": txt("ejes_mezclas"),
+        "contrato_verificacion": txt("contrato_verificacion"), "empresa_control_calidad": txt("empresa_control_calidad"),
+        "status_verificacion": txt("status_verificacion"), "status_control_calidad": txt("status_control_calidad"),
+        "carretera": carretera, "tramo": tramo, "descripcion": txt("descripcion"),
+    }
+    e = []
+    if not d["no_licitacion"]:
+        e.append("El No. de licitación es obligatorio.")
+    if not d["no_contrato"]:
+        e.append("El No. de contrato de obra es obligatorio.")
+    elif q("SELECT id FROM obras WHERE no_contrato=? AND id<>?", (d["no_contrato"], obra_id or 0), one=True):
+        e.append(f"Ya existe una obra con el contrato {d['no_contrato']}.")
+    if not d["fecha_inicio"]:
+        e.append("La fecha de inicio de los trabajos es obligatoria.")
+    if not d["fecha_fin"]:
+        e.append("La fecha de fin de los trabajos es obligatoria.")
+    if d["fecha_inicio"] and d["fecha_fin"] and d["fecha_fin"] < d["fecha_inicio"]:
+        e.append("La fecha de fin no puede ser anterior a la de inicio.")
+    if d["anio_licitacion"] is None or not 2000 <= d["anio_licitacion"] <= date.today().year + 1:
+        e.append("Selecciona el año de licitación.")
+    if d["estado"] not in ESTADOS_MX:
+        e.append("Selecciona el estado.")
+    if d["ejes_base"] not in EJES or d["ejes_mezclas"] not in EJES:
+        e.append("Selecciona los ejes equivalentes (subbase/base hidráulica y mezclas asfálticas).")
+    if d["status_verificacion"] not in STATUS_OBRA:
+        e.append("Selecciona el estatus de verificación.")
+    if d["status_control_calidad"] not in STATUS_OBRA:
+        e.append("Selecciona el estatus de control de calidad.")
+    if not d["carretera"]:
+        e.append("Indica la carretera.")
+    if not d["tramo"]:
+        e.append("Indica el tramo.")
+    if not d["descripcion"]:
+        e.append("La descripción de la obra es obligatoria.")
+    return d, e
+
+
+def guardar_obra(obra_id=None):
+    d, errores = leer_obra(request.form, obra_id)
+    if errores:
+        for er in errores:
+            flash(er, "error")
+        return None
+    ex("INSERT OR IGNORE INTO carreteras (nombre) VALUES (?)", (d["carretera"],))
+    ex("INSERT OR IGNORE INTO tramos (nombre) VALUES (?)", (d["tramo"],))
+    uid = usuario_actual()["id"]
+    cols = list(d.keys())
+    if obra_id is None:
+        obra_id = ex(
+            f"INSERT INTO obras ({', '.join(cols)}, creado_por, actualizado_por, creado_en, actualizado_en) "
+            f"VALUES ({', '.join('?' * len(cols))}, ?, ?, ?, ?)",
+            tuple(d.values()) + (uid, uid, now(), now()),
+        )
+        log("crear_obra", "obra", obra_id, d["no_contrato"])
+    else:
+        ex(
+            f"UPDATE obras SET {', '.join(c + '=?' for c in cols)}, actualizado_por=?, actualizado_en=? WHERE id=?",
+            tuple(d.values()) + (uid, now(), obra_id),
+        )
+        log("editar_obra", "obra", obra_id, d["no_contrato"])
+    return obra_id
+
+
+@app.route("/obras")
+@permiso("obra_ver")
+def obras():
+    status = request.args.get("status", "")
+    buscar = request.args.get("q", "").strip()
+    sql = "SELECT * FROM obras WHERE 1=1"
+    args = []
+    if status in STATUS_OBRA:
+        sql += " AND status_verificacion=?"
+        args.append(status)
+    if buscar:
+        sql += (" AND (no_licitacion LIKE ? OR no_contrato LIKE ? OR descripcion LIKE ? OR residencia LIKE ? "
+                "OR carretera LIKE ? OR tramo LIKE ? OR estado LIKE ?)")
+        args += [f"%{buscar}%"] * 7
+    sql += " ORDER BY id DESC"
+    return render_template("obras.html", filas=q(sql, args), panel=conteo_obras(), status=status, buscar=buscar,
+                           total=q("SELECT COUNT(*) n FROM obras", one=True)["n"], STATUS_OBRA=STATUS_OBRA)
+
+
+@app.route("/obras/nueva", methods=["GET", "POST"])
+@permiso("obra_edit")
+def obra_nueva():
+    if request.method == "POST":
+        obra_id = guardar_obra()
+        if obra_id:
+            flash("Obra guardada.", "ok")
+            return redirect(url_for("obra_detalle", obra_id=obra_id))
+        return render_template("obra_form.html", o=request.form, op=opciones_obra(), obra_id=None)
+    return render_template("obra_form.html", o={"status_verificacion": "Capturada", "status_control_calidad": "Capturada",
+                                                "anio_licitacion": date.today().year}, op=opciones_obra(), obra_id=None)
+
+
+@app.route("/obras/<int:obra_id>")
+@permiso("obra_ver")
+def obra_detalle(obra_id):
+    o = q("SELECT o.*, u.nombre creador, a.nombre editor FROM obras o LEFT JOIN usuarios u ON u.id=o.creado_por "
+          "LEFT JOIN usuarios a ON a.id=o.actualizado_por WHERE o.id=?", (obra_id,), one=True) or abort(404)
+    return render_template("obra_detalle.html", o=o)
+
+
+@app.route("/obras/<int:obra_id>/editar", methods=["GET", "POST"])
+@permiso("obra_edit")
+def obra_editar(obra_id):
+    o = q("SELECT * FROM obras WHERE id=?", (obra_id,), one=True) or abort(404)
+    if request.method == "POST":
+        if guardar_obra(obra_id):
+            flash("Cambios guardados.", "ok")
+            return redirect(url_for("obra_detalle", obra_id=obra_id))
+        return render_template("obra_form.html", o=request.form, op=opciones_obra(), obra_id=obra_id)
+    return render_template("obra_form.html", o=dict(o), op=opciones_obra(), obra_id=obra_id)
 
 
 # ---------------------------------------------------------------- bitácora
