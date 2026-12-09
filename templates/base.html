@@ -15,16 +15,18 @@
   <nav>
     {% set ep = request.endpoint or '' %}
     <a href="{{ url_for('dashboard') }}" class="{{ 'on' if ep == 'dashboard' }}">Inicio</a>
+    {% if can('obra_ver') %}<a href="{{ url_for('obras') }}" class="{{ 'on' if ep.startswith('obra') }}">Obras</a>{% endif %}
     {% if can('cot_ver') %}<a href="{{ url_for('cotizaciones') }}" class="{{ 'on' if ep.startswith('cotizacion') }}">Cotizaciones</a>{% endif %}
     {% if can('cap_ver') %}<a href="{{ url_for('captura') }}" class="{{ 'on' if ep == 'captura' or ep == 'especimen_nuevo' }}">Captura de datos</a>{% endif %}
     {% if can('esp_ver') %}<a href="{{ url_for('especimenes') }}" class="{{ 'on' if ep == 'especimenes' }}">Especímenes</a>{% endif %}
     {% if can('inv_ver') %}<a href="{{ url_for('inventario') }}" class="{{ 'on' if ep.startswith('inventario') }}">Inventario</a>{% endif %}
     {% if can('bitacora') %}<a href="{{ url_for('bitacora') }}" class="{{ 'on' if ep == 'bitacora' }}">Bitácora</a>{% endif %}
+    <a href="{{ url_for('perfil') }}" class="{{ 'on' if ep == 'perfil' }}">Mi perfil</a>
     <a href="{{ url_for('cambiar_password') }}" class="{{ 'on' if ep == 'cambiar_password' }}">Mi contraseña</a>
   </nav>
   <div class="who">
     <b>{{ user.nombre }}</b>
-    <span>{{ rol_nombre }}</span>
+    <span>{{ user.puesto or rol_nombre }}</span>
     <form method="post" action="{{ url_for('logout') }}">
       <input type="hidden" name="csrf" value="{{ csrf_token() }}">
       <button class="btn sec sm" type="submit">Cerrar sesión</button>
